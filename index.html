@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#05070b">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>ASTEROIDS — Arcade Edition</title>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070b;color:#e9f5ff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
@@ -16,6 +18,9 @@ canvas{width:100%;height:100%;display:block;touch-action:none}.overlay{position:
 .overlay h1{font-size:clamp(28px,7vw,62px);letter-spacing:.16em;margin:0 0 12px;color:#fff;text-shadow:0 0 18px #80dfff}
 .overlay p{max-width:560px;line-height:1.7;color:#b9d5e8;font-size:clamp(11px,2vw,14px)}
 button{font:inherit;letter-spacing:.1em;color:#eaf8ff;background:#0d2332;border:1px solid #83c9ed;padding:12px 22px;border-radius:2px;cursor:pointer;box-shadow:0 0 15px #2b8eb655}
+.donate{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:50;border:1px solid #f5b8cb;border-radius:24px;padding:9px 13px;background:linear-gradient(135deg,#fff,#ffe8f0);color:#a51e4b;font-weight:850;font-size:11px;box-shadow:0 3px 12px #32145b55;white-space:nowrap}
+.donation{position:fixed;z-index:80;inset:0;overflow:auto;max-width:520px;max-height:90dvh;margin:auto;padding:22px 16px;background:#fff;border:2px solid #f1a9c0;border-radius:16px;box-shadow:0 5px 24px #0009;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#222}
+.donation h2{margin:0;color:#a51e4b;font-size:22px}.donation p{margin:0;color:#555;font-size:13px;line-height:1.4}.qr{width:min(68vw,270px);height:auto;padding:7px;background:#fff;border:1px solid #ddd;border-radius:12px}
 button:active{background:#1b4964}.hidden{display:none!important}
 footer{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#7e9db2;font-size:10px;letter-spacing:.08em}
 .touch{display:none;justify-content:space-between;align-items:center;gap:12px;user-select:none;-webkit-user-select:none}
@@ -31,6 +36,8 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:8px;col
 <div class="screen"><canvas id="game"></canvas><div class="overlay" id="intro"><h1>ASTEROIDS</h1><p>DESTRUA OS ASTEROIDES. SOBREVIVA.<br>Gire, acelere e dispare — a inércia é sua aliada e sua inimiga.</p><button id="start">START GAME</button><p>PC: ← → girar · ↑ acelerar · ESPAÇO disparar · P pausar<br>iPhone/iPad: use os controles abaixo da tela</p></div><div class="overlay hidden" id="paused"><h1>PAUSED</h1><button id="resume">CONTINUAR</button></div><div class="overlay hidden" id="over"><h1>GAME OVER</h1><p id="finalscore"></p><button id="again">JOGAR NOVAMENTE</button></div></div>
 <div class="touch"><div class="pad"><button data-key="left">↶</button><button data-key="right">↷</button></div><div class="pad"><button data-key="thrust">▲</button><button data-key="fire">●</button></div></div>
 <footer><span class="keys">← → GIRAR &nbsp; ↑ PROPULSÃO &nbsp; SPACE DISPARAR &nbsp; P PAUSAR</span><span>CRÉDITOS: MARCELO AMENDOLA</span><span>VECTOR SYSTEM ONLINE</span></footer>
+<button class="donate" id="donate" type="button">♥ Doar R$ 1</button>
+<section class="donation hidden" id="donationPage" aria-label="Doação Pix"><h2>Obrigado por apoiar!</h2><p>Se você gostou do jogo, considere contribuir com R$ 1 via Pix.</p><img class="qr" src="https://raw.githubusercontent.com/marceloedeiaamendola-star/Calculadora-Renda-Fixa/main/pix-doacao.png" alt="QR Code Pix para doação"><p>Abra o aplicativo do seu banco e escaneie o QR Code.</p><button id="back" type="button">VOLTAR AO JOGO</button></section>
 </div>
 <script>
 (()=>{
@@ -45,7 +52,7 @@ function wrap(o){if(o.x<0)o.x+=W;if(o.x>W)o.x-=W;if(o.y<0)o.y+=H;if(o.y>H)o.y-=H
 function initAudio(){if(audio)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio=new AC();master=audio.createGain();master.gain.value=.22;master.connect(audio.destination)}
 function tone(freq,duration,type='square',volume=.25,slide=0){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain(),now=audio.currentTime;o.type=type;o.frequency.setValueAtTime(freq,now);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(35,freq+slide),now+duration);g.gain.setValueAtTime(volume,now);g.gain.exponentialRampToValueAtTime(.001,now+duration);o.connect(g);g.connect(master);o.start(now);o.stop(now+duration)}
 function noise(duration,volume=.2,filter=900){if(!audio)return;const n=Math.floor(audio.sampleRate*duration),b=audio.createBuffer(1,n,audio.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const src=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();src.buffer=b;f.type='lowpass';f.frequency.value=filter;g.gain.setValueAtTime(volume,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);src.connect(f);f.connect(g);g.connect(master);src.start()}
-function sfx(name){if(!audio)return;if(name==='fire')tone(760,.075,'square',.16,-420);if(name==='rock'){tone(170,.18,'sawtooth',.22,-115);noise(.16,.12,600)}if(name==='ship'){tone(240,.5,'sawtooth',.24,-190);noise(.35,.18,450)}if(name==='start'){tone(440,.08,'square',.12,220);setTimeout(()=>tone(660,.1,'square',.12,220),90)}}
+function sfx(name){if(!audio)return;if(name==='fire')tone(760,.075,'square',.16,-420);if(name==='rock'){tone(125,.42,'sawtooth',.32,-95);tone(62,.34,'triangle',.28,-35);noise(.38,.32,1250)}if(name==='ship'){tone(240,.5,'sawtooth',.24,-190);noise(.35,.18,450)}if(name==='start'){tone(440,.08,'square',.12,220);setTimeout(()=>tone(660,.1,'square',.12,220),90)}}
 function engine(on){if(!audio)return;if(on&&!engineOsc){engineOsc=audio.createOscillator();engineGain=audio.createGain();engineOsc.type='sawtooth';engineOsc.frequency.value=72;engineGain.gain.value=.0001;engineOsc.connect(engineGain);engineGain.connect(master);engineOsc.start()}if(engineGain)engineGain.gain.setTargetAtTime(on ? .055 : .0001,audio.currentTime,.06)}
 function newShip(){return{x:W/2,y:H/2,vx:0,vy:0,a:-Math.PI/2,r:11,inv:2.2,cool:0}}
 function asteroid(x,y,size,angle=rand(0,Math.PI*2),speed=null,hue=rand(0,360)){const n=Math.floor(rand(9,13)),pts=Array.from({length:n},()=>rand(.72,1.25)),scale=level/30,base=speed===null?rand(.35,1.3)*(4-size):speed;return{x,y,size,hue,a:angle,spin:rand(-.7,.7),vx:Math.cos(angle)*base*scale,vy:Math.sin(angle)*base*scale,r:size*13,pts}}
@@ -71,7 +78,7 @@ for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.x+=p.vx*dt;p.y+=p.vy
 function draw(){
 ctx.clearRect(0,0,W,H);ctx.fillStyle='#c8eaff';for(let i=0;i<55;i++){let x=(i*173.3)%W,y=(i*97.7)%H;ctx.globalAlpha=.12+(i%4)*.08;ctx.fillRect(x,y,1,1)}ctx.globalAlpha=1;
 ctx.lineWidth=1.6;
-for(const r of rocks){ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);ctx.strokeStyle=`hsl(${r.hue},85%,72%)`;ctx.shadowColor=`hsl(${r.hue},95%,60%)`;ctx.shadowBlur=8;ctx.beginPath();r.pts.forEach((p,i)=>{let a=i/r.pts.length*Math.PI*2,x=Math.cos(a)*r.r*p,y=Math.sin(a)*r.r*p;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.stroke();ctx.shadowBlur=0;ctx.restore()}
+for(const r of rocks){ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);ctx.strokeStyle=`hsl(${r.hue},95%,82%)`;ctx.fillStyle=`hsl(${r.hue},70%,43%)`;ctx.shadowColor=`hsl(${r.hue},95%,60%)`;ctx.shadowBlur=9;ctx.beginPath();r.pts.forEach((p,i)=>{let a=i/r.pts.length*Math.PI*2,x=Math.cos(a)*r.r*p,y=Math.sin(a)*r.r*p;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0;ctx.restore()}
 ctx.fillStyle='#fff';for(const s of shots){ctx.beginPath();ctx.arc(s.x,s.y,2,0,Math.PI*2);ctx.fill()}
 ctx.strokeStyle='#dff5ff';for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*2,p.y-p.vy*2);ctx.stroke()}ctx.globalAlpha=1;
 if(ship&&running)drawShip();
@@ -81,6 +88,8 @@ $('start').onclick=reset;$('again').onclick=reset;$('resume').onclick=pause;
 document.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if([' ','arrowup','arrowleft','arrowright'].includes(k))e.preventDefault();if(k==='arrowleft'||k==='a')keys.left=true;if(k==='arrowright'||k==='d')keys.right=true;if(k==='arrowup'||k==='w')keys.thrust=true;if(k===' ')keys.fire=true;if(k==='p'&&!e.repeat)pause();if(k==='enter'&&!running&&!gameOver)reset()});
 document.addEventListener('keyup',e=>{let k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')keys.left=false;if(k==='arrowright'||k==='d')keys.right=false;if(k==='arrowup'||k==='w')keys.thrust=false;if(k===' ')keys.fire=false});
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key,down=e=>{e.preventDefault();keys[k]=true},up=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,up))});
+$('donate').onclick=()=>{$('donationPage').classList.remove('hidden')};
+$('back').onclick=()=>{$('donationPage').classList.add('hidden')};
 draw();
 })();
 </script>
