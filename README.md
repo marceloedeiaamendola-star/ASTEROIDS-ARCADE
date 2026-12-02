@@ -12,10 +12,8 @@ Abra `index.html` em um navegador moderno. Não requer dependências, servidor o
 - P: pausar
 - Em telas sensíveis ao toque: controles na parte inferior.
 
-## Publicação no GitHub Pages
-1. Envie `index.html` e `README.md` para a raiz da branch `main`.
-2. Em Settings → Pages, selecione Deploy from a branch, branch `main`, pasta `/ (root)`, e salve.
-3. Aguarde o GitHub Pages publicar o site.
+## Publicação
+O workflow em `.github/workflows/deploy-pages.yml` publica automaticamente o conteúdo da raiz no GitHub Pages a cada atualização da branch `main`. O workflow também solicita a habilitação do Pages na primeira execução. Se a publicação não iniciar, acesse Settings → Pages e selecione GitHub Actions como fonte.
 
 ## Créditos
 Idealização: Marcelo Amendola.
