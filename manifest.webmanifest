@@ -1,1 +1,1 @@
-{"name":"Asteroids Arcade","short_name":"Asteroids","start_url":"./","display":"standalone","background_color":"#05070b","theme_color":"#05070b","icons":[{"src":"apple-touch-icon.png","sizes":"180x180","type":"image/png"}]}
+{"name":"Asteroids Arcade","short_name":"Asteroids","start_url":"./","display":"standalone","background_color":"#05070b","theme_color":"#05070b","icons":[{"src":"apple-touch-icon.png?v=4","sizes":"180x180","type":"image/png"}]}
