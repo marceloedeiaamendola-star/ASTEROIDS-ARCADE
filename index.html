@@ -19,13 +19,13 @@ canvas{width:100%;height:100%;display:block;touch-action:none}.overlay{position:
 .overlay p{max-width:560px;line-height:1.7;color:#b9d5e8;font-size:clamp(11px,2vw,14px)}
 button{font:inherit;letter-spacing:.1em;color:#eaf8ff;background:#0d2332;border:1px solid #83c9ed;padding:12px 22px;border-radius:2px;cursor:pointer;box-shadow:0 0 15px #2b8eb655}
 .donate{position:absolute;left:50%;top:25%;transform:translate(-50%,-50%);z-index:5;border:1px solid #8bd5ff;border-radius:24px;padding:7px 13px;background:linear-gradient(135deg,#174f79,#0b2945);color:#e8f7ff;font-weight:850;font-size:10px;box-shadow:0 0 12px #168bd866;white-space:nowrap}
-.donation{position:fixed;z-index:80;inset:0;overflow:auto;max-width:520px;max-height:90dvh;margin:auto;padding:22px 16px;background:#fff;border:2px solid #f1a9c0;border-radius:16px;box-shadow:0 5px 24px #0009;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#222}
+.donate-touch{position:static;left:auto;top:auto;transform:none;flex:0 0 auto;padding:7px 10px;font-size:9px;z-index:5}\n.donation{position:fixed;z-index:80;inset:0;overflow:auto;max-width:520px;max-height:90dvh;margin:auto;padding:22px 16px;background:#fff;border:2px solid #f1a9c0;border-radius:16px;box-shadow:0 5px 24px #0009;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#222}
 .donation h2{margin:0;color:#a51e4b;font-size:22px}.donation p{margin:0;color:#555;font-size:13px;line-height:1.4}.qr{width:min(68vw,270px);height:auto;padding:7px;background:#fff;border:1px solid #ddd;border-radius:12px}
 button:active{background:#1b4964}.hidden{display:none!important}
 footer{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:32px;color:#7e9db2;font-size:10px;letter-spacing:.08em;padding:0 2px}
 .touch{display:none;justify-content:space-between;align-items:center;gap:12px;user-select:none;-webkit-user-select:none}
 .pad{display:flex;gap:8px}.touch button{width:54px;height:48px;padding:0;font-size:19px;touch-action:none}
-@media(pointer:coarse){.touch{display:flex}footer .keys{display:none}}
+@media(pointer:coarse){.touch{display:flex;align-items:center;justify-content:space-between;gap:5px}footer .keys{display:none}footer .donate{display:none}}
 @media(max-height:520px){.cabinet{gap:4px;padding:6px}.touch button{height:38px;width:48px}.overlay p{margin:6px}}
 </style>
 </head>
@@ -34,7 +34,7 @@ footer{position:relative;display:flex;justify-content:space-between;align-items:
 <header><div class="brand">ASTEROIDS</div><div>ARCADE EDITION · 1979 INSPIRED</div><div>INSERT COIN</div></header>
 <div class="hud"><div>SCORE <span id="score">00000</span></div><div>HI-SCORE <span id="hiscore">00000</span></div><div>LEVEL <span id="level">01</span></div><div>SHIPS <span id="ships">3</span></div></div>
 <div class="screen"><canvas id="game"></canvas><div class="overlay" id="intro"><h1>ASTEROIDS</h1><p>DESTRUA OS ASTEROIDES. SOBREVIVA.<br>Gire, acelere e dispare — a inércia é sua aliada e sua inimiga.</p><button id="start">START GAME</button><p>PC: ← → girar · ↑ acelerar · ESPAÇO disparar · P pausar<br>iPhone/iPad: use os controles abaixo da tela</p></div><div class="overlay hidden" id="paused"><h1>PAUSED</h1><button id="resume">CONTINUAR</button></div><div class="overlay hidden" id="over"><h1>GAME OVER</h1><p id="finalscore"></p><button id="again">JOGAR NOVAMENTE</button></div></div>
-<div class="touch"><div class="pad"><button data-key="left">↶</button><button data-key="right">↷</button></div><div class="pad"><button data-key="thrust">▲</button><button data-key="fire">●</button></div></div>
+<div class="touch"><div class="pad"><button data-key="left">↶</button><button data-key="right">↷</button></div><button class="donate donate-touch" id="donateTouch" type="button">♥ DOAR R$ 1</button><div class="pad"><button data-key="thrust">▲</button><button data-key="fire">●</button></div></div>
 <footer><span class="keys">← → GIRAR &nbsp; ↑ PROPULSÃO &nbsp; SPACE DISPARAR &nbsp; P PAUSAR</span><span>CRÉDITOS: MARCELO AMENDOLA</span><button class="donate" id="donate" type="button">♥ DOAR R$ 1</button><span>VECTOR SYSTEM ONLINE</span></footer>
 <section class="donation hidden" id="donationPage" aria-label="Doação Pix"><h2>Obrigado por apoiar!</h2><p>Se você gostou do jogo, considere contribuir com R$ 1 via Pix.</p><img class="qr" src="https://raw.githubusercontent.com/marceloedeiaamendola-star/Calculadora-Renda-Fixa/main/pix-doacao.png" alt="QR Code Pix para doação"><p>Abra o aplicativo do seu banco e escaneie o QR Code.</p><button id="back" type="button">VOLTAR AO JOGO</button></section>
 </div>
@@ -79,7 +79,7 @@ const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)));
 for(let k=0;k<=steps;k++){const t=k/steps,x=s.px+dx*t,y=s.py+dy*t;if(pointInAsteroid(x,y,r))return true}
 return false;
 }
-function splitRock(i){const r=rocks[i];rocks.splice(i,1);sfx('rock');burst(r.x,r.y,14);score+=r.size===3?20:r.size===2?50:100;const earned=Math.floor(score/1000);if(earned>livesGranted){lives+=earned-livesGranted;livesGranted=earned;tone(880,.22,'sine',.25,440)}if(r.size>1){for(let j=0;j<2;j++)rocks.push(asteroid(r.x,r.y,r.size-1,rand(0,6.28),rand(1,2.5),r.hue))}if(score>high){high=score;localStorage.setItem('asteroids-hi',high)}updateHud();if(!rocks.length){level++;wave();updateHud()}}
+function splitRock(i){const r=rocks[i];rocks.splice(i,1);sfx('rock');burst(r.x,r.y,14);score+=r.size===3?20:r.size===2?50:100;const earned=Math.floor(score/5000);if(earned>livesGranted){lives+=earned-livesGranted;livesGranted=earned;tone(880,.22,'sine',.25,440)}if(r.size>1){for(let j=0;j<2;j++)rocks.push(asteroid(r.x,r.y,r.size-1,rand(0,6.28),rand(1,2.5),r.hue))}if(score>high){high=score;localStorage.setItem('asteroids-hi',high)}updateHud();if(!rocks.length){level++;wave();updateHud()}}
 function hitShip(){if(ship.inv>0)return;sfx('ship');burst(ship.x,ship.y,24);lives--;updateHud();if(lives<=0){running=false;gameOver=true;$('finalscore').textContent='PONTUAÇÃO: '+String(score).padStart(5,'0');$('over').classList.remove('hidden')}else ship=newShip()}
 function drawShip(){ctx.save();ctx.translate(ship.x,ship.y);ctx.rotate(ship.a);ctx.strokeStyle=ship.inv>0&&Math.floor(performance.now()/100)%2?'#55798c':'#eaf8ff';ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-10,-9);ctx.lineTo(-6,0);ctx.lineTo(-10,9);ctx.closePath();ctx.stroke();if(keys.thrust){ctx.beginPath();ctx.moveTo(-8,-4);ctx.lineTo(-17,0);ctx.lineTo(-8,4);ctx.strokeStyle='#ffb66b';ctx.stroke()}ctx.restore()}
 function loop(t){if(!running||paused)return;const dt=Math.min((t-last)/16.67,2);last=t;update(dt);draw();requestAnimationFrame(loop)}
@@ -106,7 +106,7 @@ $('start').onclick=reset;$('again').onclick=reset;$('resume').onclick=pause;
 document.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if([' ','arrowup','arrowleft','arrowright'].includes(k))e.preventDefault();if(k==='arrowleft'||k==='a')keys.left=true;if(k==='arrowright'||k==='d')keys.right=true;if(k==='arrowup'||k==='w')keys.thrust=true;if(k===' ')keys.fire=true;if(k==='p'&&!e.repeat)pause();if(k==='enter'&&!running&&!gameOver)reset()});
 document.addEventListener('keyup',e=>{let k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')keys.left=false;if(k==='arrowright'||k==='d')keys.right=false;if(k==='arrowup'||k==='w')keys.thrust=false;if(k===' ')keys.fire=false});
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key,down=e=>{e.preventDefault();keys[k]=true},up=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,up))});
-$('donate').onclick=()=>{$('donationPage').classList.remove('hidden')};
+$('donate').onclick=()=>{$('donationPage').classList.remove('hidden')};$('donateTouch').onclick=()=>{$('donationPage').classList.remove('hidden')};
 $('back').onclick=()=>{$('donationPage').classList.add('hidden')};
 draw();
 })();
