@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#05070b">
+<title>ASTEROIDS — Arcade Edition</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070b;color:#e9f5ff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+body{display:flex;align-items:center;justify-content:center}.cabinet{width:min(100vw,1100px);height:min(100dvh,760px);display:flex;flex-direction:column;padding:clamp(8px,2vw,20px);gap:8px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;letter-spacing:.12em;color:#a8c8df;font-size:clamp(10px,2vw,14px)}
+.brand{color:#f4fbff;font-weight:900;font-size:clamp(16px,3vw,25px);letter-spacing:.2em;text-shadow:0 0 12px #8bdfff}
+.hud{display:flex;justify-content:space-between;gap:10px;font-size:clamp(11px,2vw,15px);color:#d5edff}
+.hud span{color:#fff}.screen{position:relative;flex:1;min-height:0;border:1px solid #456174;background:radial-gradient(ellipse at center,#0b1520 0%,#03060a 72%);box-shadow:0 0 25px #15344a55,inset 0 0 30px #0d263355;overflow:hidden}
+canvas{width:100%;height:100%;display:block;touch-action:none}.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#02060bdc;padding:20px}
+.overlay h1{font-size:clamp(28px,7vw,62px);letter-spacing:.16em;margin:0 0 12px;color:#fff;text-shadow:0 0 18px #80dfff}
+.overlay p{max-width:560px;line-height:1.7;color:#b9d5e8;font-size:clamp(11px,2vw,14px)}
+button{font:inherit;letter-spacing:.1em;color:#eaf8ff;background:#0d2332;border:1px solid #83c9ed;padding:12px 22px;border-radius:2px;cursor:pointer;box-shadow:0 0 15px #2b8eb655}
+button:active{background:#1b4964}.hidden{display:none!important}
+footer{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#7e9db2;font-size:10px;letter-spacing:.08em}
+.touch{display:none;justify-content:space-between;align-items:center;gap:12px;user-select:none;-webkit-user-select:none}
+.pad{display:flex;gap:8px}.touch button{width:54px;height:48px;padding:0;font-size:19px;touch-action:none}
+@media(pointer:coarse){.touch{display:flex}footer .keys{display:none}}
+@media(max-height:520px){.cabinet{gap:4px;padding:6px}.touch button{height:38px;width:48px}.overlay p{margin:6px}}
+</style>
+</head>
+<body>
+<div class="cabinet">
+<header><div class="brand">ASTEROIDS</div><div>ARCADE EDITION · 1979 INSPIRED</div><div>INSERT COIN</div></header>
+<div class="hud"><div>SCORE <span id="score">00000</span></div><div>HI-SCORE <span id="hiscore">00000</span></div><div>LEVEL <span id="level">01</span></div><div>SHIPS <span id="ships">3</span></div></div>
+<div class="screen"><canvas id="game"></canvas><div class="overlay" id="intro"><h1>ASTEROIDS</h1><p>DESTRUA OS ASTEROIDES. SOBREVIVA.<br>Gire, acelere e dispare — a inércia é sua aliada e sua inimiga.</p><button id="start">START GAME</button><p>PC: ← → girar · ↑ acelerar · ESPAÇO disparar · P pausar<br>iPhone/iPad: use os controles abaixo da tela</p></div><div class="overlay hidden" id="paused"><h1>PAUSED</h1><button id="resume">CONTINUAR</button></div><div class="overlay hidden" id="over"><h1>GAME OVER</h1><p id="finalscore"></p><button id="again">JOGAR NOVAMENTE</button></div></div>
+<div class="touch"><div class="pad"><button data-key="left">↶</button><button data-key="right">↷</button></div><div class="pad"><button data-key="thrust">▲</button><button data-key="fire">●</button></div></div>
+<footer><span class="keys">← → GIRAR &nbsp; ↑ PROPULSÃO &nbsp; SPACE DISPARAR &nbsp; P PAUSAR</span><span>CRÉDITOS: MARCELO AMENDOLA</span><span>VECTOR SYSTEM ONLINE</span></footer>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=900,H=560,ship,rocks=[],shots=[],particles=[],score=0,level=1,lives=3,high=+(localStorage.getItem('asteroids-hi')||0),running=false,paused=false,gameOver=false,last=0,spawnTimer=0,keys={};
+$('hiscore').textContent=String(high).padStart(5,'0');
+function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);if(ship){ship.x=W/2;ship.y=H/2}}
+new ResizeObserver(resize).observe(canvas);resize();
+const rand=(a,b)=>a+Math.random()*(b-a),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function wrap(o){if(o.x<0)o.x+=W;if(o.x>W)o.x-=W;if(o.y<0)o.y+=H;if(o.y>H)o.y-=H}
+function newShip(){return{x:W/2,y:H/2,vx:0,vy:0,a:-Math.PI/2,r:11,inv:2.2,cool:0}}
+function asteroid(x,y,size,angle=rand(0,Math.PI*2),speed=null){const n=Math.floor(rand(9,13)),pts=Array.from({length:n},()=>rand(.72,1.25));return{x,y,size,a:angle,spin:rand(-.7,.7),vx:speed===null?Math.cos(angle)*rand(.35,1.3)*(4-size):Math.cos(angle)*speed,vy:speed===null?Math.sin(angle)*rand(.35,1.3)*(4-size):Math.sin(angle)*speed,r:size*13,pts}}
+function wave(){rocks=[];const count=Math.min(3+level,9);for(let i=0;i<count;i++){let x,y;do{x=rand(0,W);y=rand(0,H)}while(Math.hypot(x-W/2,y-H/2)<Math.min(W,H)*.28);rocks.push(asteroid(x,y,3))}}
+function reset(){score=0;level=1;lives=3;shots=[];particles=[];ship=newShip();wave();updateHud();gameOver=false;paused=false;running=true;$('intro').classList.add('hidden');$('over').classList.add('hidden');$('paused').classList.add('hidden');last=performance.now();requestAnimationFrame(loop)}
+function updateHud(){$('score').textContent=String(score).padStart(5,'0');$('hiscore').textContent=String(high).padStart(5,'0');$('level').textContent=String(level).padStart(2,'0');$('ships').textContent=lives}
+function burst(x,y,n=12){for(let i=0;i<n;i++){let a=rand(0,Math.PI*2),s=rand(.5,3);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.25,.8),max:.8})}}
+function shoot(){if(ship.cool>0)return;shots.push({x:ship.x+Math.cos(ship.a)*14,y:ship.y+Math.sin(ship.a)*14,vx:ship.vx+Math.cos(ship.a)*6,vy:ship.vy+Math.sin(ship.a)*6,life:1.05});ship.cool=.18}
+function splitRock(i){const r=rocks[i];rocks.splice(i,1);burst(r.x,r.y,14);score+=r.size===3?20:r.size===2?50:100;if(r.size>1){for(let j=0;j<2;j++)rocks.push(asteroid(r.x,r.y,r.size-1,rand(0,6.28),rand(1,2.5)))}if(score>high){high=score;localStorage.setItem('asteroids-hi',high)}updateHud();if(!rocks.length){level++;wave();updateHud()}}
+function hitShip(){if(ship.inv>0)return;burst(ship.x,ship.y,24);lives--;updateHud();if(lives<=0){running=false;gameOver=true;$('finalscore').textContent='PONTUAÇÃO: '+String(score).padStart(5,'0');$('over').classList.remove('hidden')}else ship=newShip()}
+function drawShip(){ctx.save();ctx.translate(ship.x,ship.y);ctx.rotate(ship.a);ctx.strokeStyle=ship.inv>0&&Math.floor(performance.now()/100)%2?'#55798c':'#eaf8ff';ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-10,-9);ctx.lineTo(-6,0);ctx.lineTo(-10,9);ctx.closePath();ctx.stroke();if(keys.thrust){ctx.beginPath();ctx.moveTo(-8,-4);ctx.lineTo(-17,0);ctx.lineTo(-8,4);ctx.strokeStyle='#ffb66b';ctx.stroke()}ctx.restore()}
+function loop(t){if(!running||paused)return;const dt=Math.min((t-last)/16.67,2);last=t;update(dt);draw();requestAnimationFrame(loop)}
+function update(dt){
+if(keys.left)ship.a-=.075*dt;if(keys.right)ship.a+=.075*dt;
+if(keys.thrust){ship.vx+=Math.cos(ship.a)*.105*dt;ship.vy+=Math.sin(ship.a)*.105*dt}
+ship.vx*=Math.pow(.992,dt);ship.vy*=Math.pow(.992,dt);ship.x+=ship.vx*dt;ship.y+=ship.vy*dt;wrap(ship);ship.cool=Math.max(0,ship.cool-dt/60);ship.inv=Math.max(0,ship.inv-dt/60);
+if(keys.fire)shoot();
+for(const r of rocks){r.x+=r.vx*dt;r.y+=r.vy*dt;r.a+=r.spin*.012*dt;wrap(r)}
+for(let i=shots.length-1;i>=0;i--){let s=shots[i];s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt/60;wrap(s);if(s.life<=0)shots.splice(i,1)}
+for(let i=rocks.length-1;i>=0;i--){let r=rocks[i],hit=-1;for(let j=shots.length-1;j>=0;j--)if(dist(r,shots[j])<r.r*.83){hit=j;break}if(hit>=0){shots.splice(hit,1);splitRock(i);continue}if(ship.inv<=0&&dist(r,ship)<r.r+ship.r)hitShip()}
+for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt/60;if(p.life<=0)particles.splice(i,1)}
+}
+function draw(){
+ctx.clearRect(0,0,W,H);ctx.fillStyle='#c8eaff';for(let i=0;i<55;i++){let x=(i*173.3)%W,y=(i*97.7)%H;ctx.globalAlpha=.12+(i%4)*.08;ctx.fillRect(x,y,1,1)}ctx.globalAlpha=1;
+ctx.strokeStyle='#e8f7ff';ctx.lineWidth=1.25;
+for(const r of rocks){ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);ctx.beginPath();r.pts.forEach((p,i)=>{let a=i/r.pts.length*Math.PI*2,x=Math.cos(a)*r.r*p,y=Math.sin(a)*r.r*p;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.stroke();ctx.restore()}
+ctx.fillStyle='#fff';for(const s of shots){ctx.beginPath();ctx.arc(s.x,s.y,2,0,Math.PI*2);ctx.fill()}
+ctx.strokeStyle='#dff5ff';for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*2,p.y-p.vy*2);ctx.stroke()}ctx.globalAlpha=1;
+if(ship&&running)drawShip();
+}
+function pause(){if(!running)return;paused=!paused;$('paused').classList.toggle('hidden',!paused);if(!paused){last=performance.now();requestAnimationFrame(loop)}}
+$('start').onclick=reset;$('again').onclick=reset;$('resume').onclick=pause;
+document.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if([' ','arrowup','arrowleft','arrowright'].includes(k))e.preventDefault();if(k==='arrowleft'||k==='a')keys.left=true;if(k==='arrowright'||k==='d')keys.right=true;if(k==='arrowup'||k==='w')keys.thrust=true;if(k===' ')keys.fire=true;if(k==='p'&&!e.repeat)pause();if(k==='enter'&&!running&&!gameOver)reset()});
+document.addEventListener('keyup',e=>{let k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')keys.left=false;if(k==='arrowright'||k==='d')keys.right=false;if(k==='arrowup'||k==='w')keys.thrust=false;if(k===' ')keys.fire=false});
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key,down=e=>{e.preventDefault();keys[k]=true},up=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,up))});
+draw();
+})();
+</script>
+</body></html>
