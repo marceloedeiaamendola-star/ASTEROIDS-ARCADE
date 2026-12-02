@@ -19,12 +19,14 @@ canvas{width:100%;height:100%;display:block;touch-action:none}.overlay{position:
 .overlay p{max-width:560px;line-height:1.7;color:#b9d5e8;font-size:clamp(11px,2vw,14px)}
 button{font:inherit;letter-spacing:.1em;color:#eaf8ff;background:#0d2332;border:1px solid #83c9ed;padding:12px 22px;border-radius:2px;cursor:pointer;box-shadow:0 0 15px #2b8eb655}
 .donate{position:absolute;left:50%;top:25%;transform:translate(-50%,-50%);z-index:5;border:1px solid #8bd5ff;border-radius:24px;padding:7px 13px;background:linear-gradient(135deg,#174f79,#0b2945);color:#e8f7ff;font-weight:850;font-size:10px;box-shadow:0 0 12px #168bd866;white-space:nowrap}
-.donate-touch{position:static;left:auto;top:auto;transform:none;flex:0 0 auto;padding:7px 10px;font-size:9px;z-index:5}\n.donation{position:fixed;z-index:80;inset:0;overflow:auto;max-width:520px;max-height:90dvh;margin:auto;padding:22px 16px;background:#fff;border:2px solid #f1a9c0;border-radius:16px;box-shadow:0 5px 24px #0009;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#222}
+.donate-touch{position:static;left:auto;top:auto;transform:none;flex:0 0 auto;padding:7px 10px;font-size:9px;z-index:5}
+.donation{position:fixed;z-index:80;inset:0;overflow:auto;max-width:520px;max-height:90dvh;margin:auto;padding:22px 16px;background:#fff;border:2px solid #f1a9c0;border-radius:16px;box-shadow:0 5px 24px #0009;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#222}
 .donation h2{margin:0;color:#a51e4b;font-size:22px}.donation p{margin:0;color:#555;font-size:13px;line-height:1.4}.qr{width:min(68vw,270px);height:auto;padding:7px;background:#fff;border:1px solid #ddd;border-radius:12px}
 button:active{background:#1b4964}.hidden{display:none!important}
 footer{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:32px;color:#7e9db2;font-size:10px;letter-spacing:.08em;padding:0 2px}
 .touch{display:none;justify-content:space-between;align-items:center;gap:12px;user-select:none;-webkit-user-select:none}
 .pad{display:flex;gap:8px}.touch button{width:54px;height:48px;padding:0;font-size:19px;touch-action:none}
+.touch .donate-touch{width:auto;min-width:0;max-width:112px;flex:0 1 auto;height:42px;padding:7px 6px;font-size:clamp(9px,2.4vw,12px);line-height:1;letter-spacing:.035em;white-space:nowrap;border-radius:22px}
 @media(pointer:coarse){.touch{display:flex;align-items:center;justify-content:space-between;gap:5px}footer .keys{display:none}footer .donate{display:none}}
 @media(max-height:520px){.cabinet{gap:4px;padding:6px}.touch button{height:38px;width:48px}.overlay p{margin:6px}}
 </style>
