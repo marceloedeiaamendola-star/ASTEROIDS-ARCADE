@@ -37,14 +37,14 @@ footer{position:relative;display:flex;justify-content:space-between;align-items:
 .touch .donate-touch{display:none}
 @media(pointer:coarse){.touch{display:flex;width:100%;align-items:stretch;justify-content:space-between;gap:8px}.edition{letter-spacing:.06em}footer .keys{display:none}footer .donate{display:none}}
 @media(max-height:520px){.cabinet{gap:4px;padding:6px}.touch button{height:70px}.overlay p{margin:6px}}
-@media(max-width:390px){header{gap:5px}.brand{font-size:clamp(13px,4vw,16px);letter-spacing:.13em}.edition{font-size:8px}.header-donate{padding:7px 8px;font-size:8px}}
+.global-record{margin:4px auto 12px;padding:9px 14px;max-width:320px;border:1px solid #8bd5ff;border-radius:8px;background:rgba(7,25,39,.78);color:#bdeaff;line-height:1.35}.global-record .record-title{font-size:11px;font-weight:900;letter-spacing:.14em}.global-record .record-score{font-size:22px;font-weight:900;margin:2px 0;color:#fff}.global-record .record-holder{font-size:11px;color:#b9d5e8}@media(max-width:390px){header{gap:5px}.brand{font-size:clamp(13px,4vw,16px);letter-spacing:.13em}.edition{font-size:8px}.header-donate{padding:7px 8px;font-size:8px}}
 </style>
 </head>
 <body>
 <div class="cabinet">
 <header><div class="brand">ASTEROIDS</div><div class="edition"><span>ARCADE EDITION</span><span class="edition-sub">1979 INSPIRED · MR@ SYSTEMS</span></div><button class="donate header-donate" id="donate" type="button">♥ DOAR R$ 1</button></header>
 <div class="hud"><div>SCORE <span id="score">00000</span></div><div>HI-SCORE <span id="hiscore">00000</span></div><div>LEVEL <span id="level">01</span></div><div>SHIPS <span id="ships">3</span></div></div>
-<div class="screen"><canvas id="game"></canvas><div class="overlay" id="intro"><h1>ASTEROIDS</h1><p>DESTRUA OS ASTEROIDES. SOBREVIVA.<br>Gire, acelere e dispare — a inércia é sua aliada e sua inimiga.</p><button id="start">START GAME</button><p>PC: ← → girar · ↑ acelerar · ESPAÇO disparar · P pausar<br>iPhone/iPad: use os controles abaixo da tela</p></div><div class="overlay hidden" id="paused"><h1>PAUSED</h1><button id="resume">CONTINUAR</button></div><div class="overlay hidden" id="over"><h1>GAME OVER</h1><p id="finalscore"></p><button id="again">JOGAR NOVAMENTE</button></div></div>
+<div class="screen"><canvas id="game"></canvas><div class="overlay" id="intro"><h1>ASTEROIDS</h1><p>DESTRUA OS ASTEROIDES. SOBREVIVA.<br>Gire, acelere e dispare — a inércia é sua aliada e sua inimiga.</p><div class="global-record" id="globalRecordPanel"><div class="record-title">🏆 ALL GAMERS RECORD</div><div class="record-score" id="globalRecordScore">0</div><div class="record-holder" id="globalRecordHolder">ATARI</div></div><button id="start">START GAME</button><p>PC: ← → girar · ↑ acelerar · ESPAÇO disparar · P pausar<br>iPhone/iPad: use os controles abaixo da tela</p></div><div class="overlay hidden" id="paused"><h1>PAUSED</h1><button id="resume">CONTINUAR</button></div><div class="overlay hidden" id="over"><h1>GAME OVER</h1><p id="finalscore"></p><button id="again">JOGAR NOVAMENTE</button></div></div>
 <div class="touch"><div class="pad"><button data-key="left">↶</button><button data-key="right">↷</button></div><div class="pad"><button data-key="thrust">▲</button><button data-key="fire">●</button></div></div>
 
 <section class="donation hidden" id="donationPage" aria-label="Doação Pix"><h2>Obrigado por apoiar!</h2><p>Se você gostou do jogo, considere contribuir com R$ 1 via Pix.</p><img class="qr" src="https://raw.githubusercontent.com/marceloedeiaamendola-star/Calculadora-Renda-Fixa/main/pix-doacao.png" alt="QR Code Pix para doação"><p>Abra o aplicativo do seu banco e escaneie o QR Code.</p><button id="back" type="button">VOLTAR AO JOGO</button></section>
@@ -55,6 +55,14 @@ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
 let W=900,H=560,ship,rocks=[],shots=[],particles=[],score=0,level=1,lives=3,livesGranted=0,high=+(localStorage.getItem('asteroids-hi')||0),running=false,paused=false,gameOver=false,last=0,spawnTimer=0,keys={},audio=null,master=null,engineOsc=null,engineGain=null;
 $('hiscore').textContent=String(high).padStart(5,'0');
+const RECORD_API='https://ootrlfvjvhcillfagfwk.supabase.co';
+const RECORD_KEY='sb_publishable_--6Cg0_SHADJWJ_lcnfRew_LAQFXqMk';
+let globalRecord={score:0,player_name:'ATARI'};
+function renderGlobalRecord(){const s=$('globalRecordScore'),n=$('globalRecordHolder');if(s)s.textContent=Number(globalRecord.score).toLocaleString('pt-BR');if(n)n.textContent=globalRecord.player_name}
+async function loadGlobalRecord(){try{const r=await fetch(RECORD_API+'/rest/v1/asteroids_all_gamers_record?select=player_name,score&id=eq.1',{headers:{apikey:RECORD_KEY,Authorization:'Bearer '+RECORD_KEY}});if(!r.ok)throw new Error('HTTP '+r.status);const rows=await r.json();if(rows&&rows[0])globalRecord=rows[0];renderGlobalRecord()}catch(e){console.warn('ASTEROIDS global record unavailable:',e)}}
+async function submitGlobalRecord(finalScore){if(finalScore<=globalRecord.score)return;const entered=window.prompt('NOVO ALL GAMERS RECORD!\nDigite seu nome (até 12 caracteres):','');if(entered===null)return;const playerName=entered.trim().replace(/[<>]/g,'').slice(0,12);if(!playerName){window.alert('Nome não informado. O recorde não foi enviado.');return}try{const r=await fetch(RECORD_API+'/rest/v1/rpc/submit_asteroids_all_gamers_record',{method:'POST',headers:{apikey:RECORD_KEY,Authorization:'Bearer '+RECORD_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_name:playerName,p_score:finalScore})});if(!r.ok)throw new Error('HTTP '+r.status);await loadGlobalRecord();window.alert('Recorde enviado! Obrigado por jogar.')}catch(e){console.error('ASTEROIDS record submit failed:',e);window.alert('Não foi possível atualizar o recorde global. Tente novamente mais tarde.')}}
+loadGlobalRecord();
+
 function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);if(ship){ship.x=W/2;ship.y=H/2}}
 new ResizeObserver(resize).observe(canvas);resize();
 const rand=(a,b)=>a+Math.random()*(b-a),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -91,7 +99,7 @@ for(let k=0;k<=steps;k++){const t=k/steps,x=s.px+dx*t,y=s.py+dy*t;if(pointInAste
 return false;
 }
 function splitRock(i){const r=rocks[i];rocks.splice(i,1);sfx('rock');burst(r.x,r.y,14);score+=r.size===3?20:r.size===2?50:100;const earned=Math.floor(score/5000);if(earned>livesGranted){lives+=earned-livesGranted;livesGranted=earned;tone(880,.22,'sine',.25,440)}if(r.size>1){for(let j=0;j<2;j++)rocks.push(asteroid(r.x,r.y,r.size-1,rand(0,6.28),rand(1,2.5),r.hue))}if(score>high){high=score;localStorage.setItem('asteroids-hi',high)}updateHud();if(!rocks.length){level++;wave();updateHud()}}
-function hitShip(){if(ship.inv>0)return;sfx('ship');burst(ship.x,ship.y,24);lives--;updateHud();if(lives<=0){running=false;gameOver=true;$('finalscore').textContent='PONTUAÇÃO: '+String(score).padStart(5,'0');$('over').classList.remove('hidden')}else ship=newShip()}
+function hitShip(){if(ship.inv>0)return;sfx('ship');burst(ship.x,ship.y,24);lives--;updateHud();if(lives<=0){running=false;gameOver=true;$('finalscore').textContent='PONTUAÇÃO: '+String(score).padStart(5,'0');$('over').classList.remove('hidden');submitGlobalRecord(score)}else ship=newShip()}
 function drawShip(){ctx.save();ctx.translate(ship.x,ship.y);ctx.rotate(ship.a);ctx.strokeStyle=ship.inv>0&&Math.floor(performance.now()/100)%2?'#55798c':'#eaf8ff';ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-10,-9);ctx.lineTo(-6,0);ctx.lineTo(-10,9);ctx.closePath();ctx.stroke();if(keys.thrust){ctx.beginPath();ctx.moveTo(-8,-4);ctx.lineTo(-17,0);ctx.lineTo(-8,4);ctx.strokeStyle='#ffb66b';ctx.stroke()}ctx.restore()}
 function loop(t){if(!running||paused)return;const dt=Math.min((t-last)/16.67,2);last=t;update(dt);draw();requestAnimationFrame(loop)}
 function update(dt){
