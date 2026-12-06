@@ -44,8 +44,8 @@ footer{position:relative;display:flex;justify-content:space-between;align-items:
 <div class="cabinet">
 <header><div class="brand">ASTEROIDS</div><div class="edition"><span>ARCADE EDITION</span><span class="edition-sub">1979 INSPIRED · MR@ SYSTEMS</span></div><button class="donate header-donate" id="donate" type="button">♥ DOAR R$ 1</button></header>
 <div class="hud"><div>SCORE <span id="score">00000</span></div><div>HI-SCORE <span id="hiscore">00000</span></div><div>LEVEL <span id="level">01</span></div><div>SHIPS <span id="ships">3</span></div></div>
-<div class="screen"><canvas id="game"></canvas><div class="overlay" id="intro"><h1>ASTEROIDS</h1><p>DESTRUA OS ASTEROIDES. SOBREVIVA.<br>Gire, acelere e dispare — a inércia é sua aliada e sua inimiga.</p><div class="global-record" id="globalRecordPanel"><div class="record-title">🏆 ALL GAMERS RECORD</div><div class="record-score" id="globalRecordScore">0</div><div class="record-holder" id="globalRecordHolder">ATARI</div></div><button id="start">START GAME</button><p>PC: ← → girar · ↑ acelerar · ESPAÇO disparar · P pausar<br>iPhone/iPad: use os controles abaixo da tela</p></div><div class="overlay hidden" id="paused"><h1>PAUSED</h1><button id="resume">CONTINUAR</button></div><div class="overlay hidden" id="over"><h1>GAME OVER</h1><p id="finalscore"></p><button id="again">JOGAR NOVAMENTE</button></div></div>
-<div class="touch"><div class="pad"><button data-key="left">↶</button><button data-key="right">↷</button></div><div class="pad"><button data-key="thrust">▲</button><button data-key="fire">●</button></div></div>
+<div class="screen"><canvas id="game"></canvas><div class="overlay" id="intro"><h1>ASTEROIDS</h1><p>DESTRUA OS ASTEROIDES. SOBREVIVA.<br>Gire, acelere e dispare — a inércia é sua aliada e sua inimiga.</p><div class="global-record" id="globalRecordPanel"><div class="record-title">🏆 ALL GAMERS RECORD</div><div class="record-score" id="globalRecordScore">0</div><div class="record-holder" id="globalRecordHolder">ATARI</div></div><button id="start">START GAME</button><p>PC: ← → girar · ↑ acelerar · ESPAÇO disparar · P pausar · H hiper espaço<br>iPhone/iPad: use os controles abaixo da tela</p></div><div class="overlay hidden" id="paused"><h1>PAUSED</h1><button id="resume">CONTINUAR</button></div><div class="overlay hidden" id="over"><h1>GAME OVER</h1><p id="finalscore"></p><button id="again">JOGAR NOVAMENTE</button></div></div>
+<div class="touch"><div class="pad"><button data-key="left">↶</button><button data-key="right">↷</button></div><div class="pad"><button data-key="thrust">▲</button><button data-key="fire">●</button><button data-key="hyperspace" title="Hiperespaço">H</button></div></div>
 
 <section class="donation hidden" id="donationPage" aria-label="Doação Pix"><h2>Obrigado por apoiar!</h2><p>Se você gostou do jogo, considere contribuir com R$ 1 via Pix.</p><img class="qr" src="https://raw.githubusercontent.com/marceloedeiaamendola-star/Calculadora-Renda-Fixa/main/pix-doacao.png" alt="QR Code Pix para doação"><p>Abra o aplicativo do seu banco e escaneie o QR Code.</p><button id="back" type="button">VOLTAR AO JOGO</button></section>
 </div>
@@ -53,7 +53,7 @@ footer{position:relative;display:flex;justify-content:space-between;align-items:
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
-let W=900,H=560,ship,rocks=[],shots=[],particles=[],score=0,level=1,lives=3,livesGranted=0,high=+(localStorage.getItem('asteroids-hi')||0),running=false,paused=false,gameOver=false,last=0,spawnTimer=0,keys={},audio=null,master=null,engineOsc=null,engineGain=null;
+let W=900,H=560,ship,rocks=[],shots=[],enemyShots=[],saucers=[],particles=[],score=0,level=1,lives=3,livesGranted=0,high=+(localStorage.getItem('asteroids-hi')||0),running=false,paused=false,gameOver=false,last=0,spawnTimer=0,saucerTimer=8,hyperspaceCooldown=0,keys={},audio=null,master=null,engineOsc=null,engineGain=null;
 $('hiscore').textContent=String(high).padStart(5,'0');
 const RECORD_API='https://ootrlfvjvhcillfagfwk.supabase.co';
 const RECORD_KEY='sb_publishable_--6Cg0_SHADJWJ_lcnfRew_LAQFXqMk';
@@ -74,11 +74,14 @@ function sfx(name){if(!audio)return;if(name==='fire')tone(760,.075,'square',.16,
 function engine(on){if(!audio)return;if(on&&!engineOsc){engineOsc=audio.createOscillator();engineGain=audio.createGain();engineOsc.type='sawtooth';engineOsc.frequency.value=72;engineGain.gain.value=.0001;engineOsc.connect(engineGain);engineGain.connect(master);engineOsc.start()}if(engineGain)engineGain.gain.setTargetAtTime(on ? .055 : .0001,audio.currentTime,.06)}
 function newShip(){return{x:W/2,y:H/2,vx:0,vy:0,a:-Math.PI/2,r:11,inv:2.2,cool:0}}
 function asteroid(x,y,size,angle=rand(0,Math.PI*2),speed=null,hue=rand(0,360)){const n=Math.floor(rand(9,13)),pts=Array.from({length:n},()=>rand(.72,1.25)),ranges={3:[.45,.8],2:[.85,1.25],1:[1.3,1.8]},range=ranges[size],base=speed===null?rand(range[0],range[1]):Math.max(range[0],Math.min(range[1],speed)),levelFactor=Math.min(2.2,1+(level-1)*.02);return{x,y,size,hue,a:angle,spin:rand(-.7,.7),baseSpeed:base,vx:Math.cos(angle)*base*levelFactor,vy:Math.sin(angle)*base*levelFactor,r:size*13,pts}}
-function wave(){rocks=[];const count=Math.min(3+level,9);for(let i=0;i<count;i++){let x,y;do{x=rand(0,W);y=rand(0,H)}while(Math.hypot(x-W/2,y-H/2)<Math.min(W,H)*.28);rocks.push(asteroid(x,y,3))}}
-function reset(){initAudio();if(audio&&audio.state==='suspended')audio.resume();sfx('start');score=0;level=1;lives=3;livesGranted=0;shots=[];particles=[];ship=newShip();wave();updateHud();gameOver=false;paused=false;running=true;$('intro').classList.add('hidden');$('over').classList.add('hidden');$('paused').classList.add('hidden');last=performance.now();requestAnimationFrame(loop)}
+function wave(){rocks=[];enemyShots=[];saucers=[];const count=Math.min(3+level,9);for(let i=0;i<count;i++){let x,y;do{x=rand(0,W);y=rand(0,H)}while(Math.hypot(x-W/2,y-H/2)<Math.min(W,H)*.28);rocks.push(asteroid(x,y,3))}}
+function reset(){initAudio();if(audio&&audio.state==='suspended')audio.resume();sfx('start');score=0;level=1;lives=3;livesGranted=0;shots=[];enemyShots=[];saucers=[];particles=[];saucerTimer=8;hyperspaceCooldown=0;ship=newShip();wave();updateHud();gameOver=false;paused=false;running=true;$('intro').classList.add('hidden');$('over').classList.add('hidden');$('paused').classList.add('hidden');last=performance.now();requestAnimationFrame(loop)}
 function updateHud(){$('score').textContent=String(score).padStart(5,'0');$('hiscore').textContent=String(high).padStart(5,'0');$('level').textContent=String(level).padStart(2,'0');$('ships').textContent=lives}
 function burst(x,y,n=12){for(let i=0;i<n;i++){let a=rand(0,Math.PI*2),s=rand(.5,3);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.25,.8),max:.8})}}
 function shoot(){if(ship.cool>0)return;sfx('fire');const x=ship.x+Math.cos(ship.a)*14,y=ship.y+Math.sin(ship.a)*14;shots.push({x,y,px:x,py:y,vx:ship.vx+Math.cos(ship.a)*6,vy:ship.vy+Math.sin(ship.a)*6,life:1.05});ship.cool=.18}
+function hyperspace(){if(!running||paused||hyperspaceCooldown>0)return;hyperspaceCooldown=8;const old={x:ship.x,y:ship.y};ship.x=rand(24,W-24);ship.y=rand(24,H-24);ship.inv=1.6;burst(old.x,old.y,8);burst(ship.x,ship.y,8);tone(520,.18,'sine',.16,680);if(Math.random()<.12)hitShip()}
+function spawnSaucer(){const small=Math.random()<Math.min(.72,.25+level*.035),dir=Math.random()<.5?1:-1,y=rand(45,H-45);saucers.push({x:dir>0?-24:W+24,y,vx:(small?1.55:1.05)*dir,small,life:10,shot:rand(.8,1.8),phase:rand(0,6.28)})}
+function fireSaucer(u){const a=Math.atan2(ship.y-u.y,ship.x-u.x)+rand(u.small?-.13:-.48,u.small?.13:.48),v=u.small?4.2:3.1;enemyShots.push({x:u.x,y:u.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:2.4})}
 function pointInAsteroid(px,py,r){
 let dx=px-r.x,dy=py-r.y;if(dx>W/2)dx-=W;if(dx< -W/2)dx+=W;if(dy>H/2)dy-=H;if(dy< -H/2)dy+=H;
 const c=Math.cos(r.a),sn=Math.sin(r.a),lx=dx*c+dy*sn,ly=-dx*sn+dy*c;
@@ -103,12 +106,16 @@ function hitShip(){if(ship.inv>0)return;sfx('ship');burst(ship.x,ship.y,24);live
 function drawShip(){ctx.save();ctx.translate(ship.x,ship.y);ctx.rotate(ship.a);ctx.strokeStyle=ship.inv>0&&Math.floor(performance.now()/100)%2?'#55798c':'#eaf8ff';ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-10,-9);ctx.lineTo(-6,0);ctx.lineTo(-10,9);ctx.closePath();ctx.stroke();if(keys.thrust){ctx.beginPath();ctx.moveTo(-8,-4);ctx.lineTo(-17,0);ctx.lineTo(-8,4);ctx.strokeStyle='#ffb66b';ctx.stroke()}ctx.restore()}
 function loop(t){if(!running||paused)return;const dt=Math.min((t-last)/16.67,2);last=t;update(dt);draw();requestAnimationFrame(loop)}
 function update(dt){
+hyperspaceCooldown=Math.max(0,hyperspaceCooldown-dt/60);saucerTimer-=dt/60;if(saucerTimer<=0){if(!saucers.length)spawnSaucer();saucerTimer=rand(13,20)}
 if(keys.left)ship.a-=.075*dt;if(keys.right)ship.a+=.075*dt;
 engine(!!keys.thrust);if(keys.thrust){ship.vx+=Math.cos(ship.a)*.105*dt;ship.vy+=Math.sin(ship.a)*.105*dt}
 ship.vx*=Math.pow(.992,dt);ship.vy*=Math.pow(.992,dt);ship.x+=ship.vx*dt;ship.y+=ship.vy*dt;wrap(ship);ship.cool=Math.max(0,ship.cool-dt/60);ship.inv=Math.max(0,ship.inv-dt/60);
 if(keys.fire)shoot();
 for(const r of rocks){r.x+=r.vx*dt;r.y+=r.vy*dt;r.a+=r.spin*.012*dt;wrap(r)}
+for(let i=saucers.length-1;i>=0;i--){const u=saucers[i];u.x+=u.vx*dt;u.phase+=.045*dt;u.y+=Math.sin(u.phase)*.32*dt;u.life-=dt/60;u.shot-=dt/60;if(u.shot<=0){fireSaucer(u);u.shot=rand(u.small?.75:1.25,u.small?1.15:2.1)}if(u.life<=0||u.x< -45||u.x>W+45)saucers.splice(i,1)}
+for(let i=enemyShots.length-1;i>=0;i--){const q=enemyShots[i];q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt/60;wrap(q);if(q.life<=0)enemyShots.splice(i,1);else if(ship.inv<=0&&dist(q,ship)<ship.r+4){enemyShots.splice(i,1);hitShip()}}
 for(let i=shots.length-1;i>=0;i--){let s=shots[i];s.px=s.x;s.py=s.y;s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt/60;wrap(s);if(s.life<=0)shots.splice(i,1)}
+for(let i=saucers.length-1;i>=0;i--){const u=saucers[i];for(let j=shots.length-1;j>=0;j--)if(dist(shots[j],u)<(u.small?10:15)){shots.splice(j,1);saucers.splice(i,1);score+=u.small?1000:200;burst(u.x,u.y,18);tone(u.small?980:620,.2,'square',.18,260);if(score>high){high=score;localStorage.setItem('asteroids-hi',high)}updateHud();break}}
 for(let i=rocks.length-1;i>=0;i--){let r=rocks[i],hit=-1;for(let j=shots.length-1;j>=0;j--)if(shotHitsAsteroid(shots[j],r)){hit=j;break}if(hit>=0){shots.splice(hit,1);splitRock(i);continue}if(ship.inv<=0&&dist(r,ship)<r.r+ship.r)hitShip()}
 for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt/60;if(p.life<=0)particles.splice(i,1)}
 }
@@ -118,13 +125,15 @@ ctx.lineWidth=1.6;
 for(const r of rocks){ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);ctx.strokeStyle=`hsl(${r.hue},95%,82%)`;ctx.fillStyle=`hsl(${r.hue},70%,43%)`;ctx.shadowColor=`hsl(${r.hue},95%,60%)`;ctx.shadowBlur=9;ctx.beginPath();r.pts.forEach((p,i)=>{let a=i/r.pts.length*Math.PI*2,x=Math.cos(a)*r.r*p,y=Math.sin(a)*r.r*p;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0;ctx.restore()}
 ctx.fillStyle='#fff';for(const s of shots){ctx.beginPath();ctx.arc(s.x,s.y,2,0,Math.PI*2);ctx.fill()}
 ctx.strokeStyle='#dff5ff';for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*2,p.y-p.vy*2);ctx.stroke()}ctx.globalAlpha=1;
+for(const u of saucers){ctx.save();ctx.translate(u.x,u.y);ctx.strokeStyle=u.small?'#ff9b70':'#ffd36b';ctx.fillStyle='#542c26';ctx.lineWidth=1.7;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=10;ctx.beginPath();ctx.moveTo(-15,2);ctx.lineTo(-9,-3);ctx.lineTo(-5,-8);ctx.lineTo(5,-8);ctx.lineTo(9,-3);ctx.lineTo(15,2);ctx.lineTo(10,7);ctx.lineTo(-10,7);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.ellipse(0,-5,6,4,0,Math.PI,Math.PI*2);ctx.stroke();ctx.restore()}
+ctx.fillStyle='#ffb18a';for(const q of enemyShots){ctx.beginPath();ctx.arc(q.x,q.y,3,0,Math.PI*2);ctx.fill()}
 if(ship&&running)drawShip();
 }
 function pause(){if(!running)return;paused=!paused;if(paused)engine(false);$('paused').classList.toggle('hidden',!paused);if(!paused){last=performance.now();requestAnimationFrame(loop)}}
 $('start').onclick=reset;$('again').onclick=reset;$('resume').onclick=pause;
-document.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if([' ','arrowup','arrowleft','arrowright'].includes(k))e.preventDefault();if(k==='arrowleft'||k==='a')keys.left=true;if(k==='arrowright'||k==='d')keys.right=true;if(k==='arrowup'||k==='w')keys.thrust=true;if(k===' ')keys.fire=true;if(k==='p'&&!e.repeat)pause();if(k==='enter'&&!running&&!gameOver)reset()});
+document.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if([' ','arrowup','arrowleft','arrowright'].includes(k))e.preventDefault();if(k==='arrowleft'||k==='a')keys.left=true;if(k==='arrowright'||k==='d')keys.right=true;if(k==='arrowup'||k==='w')keys.thrust=true;if(k===' ')keys.fire=true;if(k==='h'&&!e.repeat)hyperspace();if(k==='p'&&!e.repeat)pause();if(k==='enter'&&!running&&!gameOver)reset()});
 document.addEventListener('keyup',e=>{let k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')keys.left=false;if(k==='arrowright'||k==='d')keys.right=false;if(k==='arrowup'||k==='w')keys.thrust=false;if(k===' ')keys.fire=false});
-document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key,down=e=>{e.preventDefault();keys[k]=true},up=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,up))});
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key,down=e=>{e.preventDefault();if(k==='hyperspace')hyperspace();else keys[k]=true},up=e=>{e.preventDefault();if(k!=='hyperspace')keys[k]=false};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,up))});
 $('donate').onclick=()=>{$('donationPage').classList.remove('hidden')};
 $('back').onclick=()=>{$('donationPage').classList.add('hidden')};
 draw();
