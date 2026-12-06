@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>ASTEROIDS — Arcade Edition</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070b;color:#e9f5ff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+:root{color-scheme:dark}*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;background:#05070b;color:#e9f5ff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 body{display:flex;align-items:center;justify-content:center}.cabinet{width:min(100vw,1100px);height:min(100dvh,760px);display:flex;flex-direction:column;padding:clamp(8px,2vw,20px);gap:8px}
 header{display:flex;align-items:center;justify-content:space-between;gap:8px;letter-spacing:.12em;color:#a8c8df;font-size:clamp(10px,2vw,14px)}
 .edition{flex:1;text-align:left;font-size:clamp(9px,2.6vw,14px);line-height:1.35;letter-spacing:.08em;display:flex;flex-direction:column;align-items:flex-start}
@@ -131,6 +131,7 @@ if(ship&&running)drawShip();
 }
 function pause(){if(!running)return;paused=!paused;if(paused)engine(false);$('paused').classList.toggle('hidden',!paused);if(!paused){last=performance.now();requestAnimationFrame(loop)}}
 $('start').onclick=reset;$('again').onclick=reset;$('resume').onclick=pause;
+document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('selectstart',e=>e.preventDefault());
 document.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if([' ','arrowup','arrowleft','arrowright'].includes(k))e.preventDefault();if(k==='arrowleft'||k==='a')keys.left=true;if(k==='arrowright'||k==='d')keys.right=true;if(k==='arrowup'||k==='w')keys.thrust=true;if(k===' ')keys.fire=true;if(k==='h'&&!e.repeat)hyperspace();if(k==='p'&&!e.repeat)pause();if(k==='enter'&&!running&&!gameOver)reset()});
 document.addEventListener('keyup',e=>{let k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')keys.left=false;if(k==='arrowright'||k==='d')keys.right=false;if(k==='arrowup'||k==='w')keys.thrust=false;if(k===' ')keys.fire=false});
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key,down=e=>{e.preventDefault();if(k==='hyperspace')hyperspace();else keys[k]=true},up=e=>{e.preventDefault();if(k!=='hyperspace')keys[k]=false};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,up))});
